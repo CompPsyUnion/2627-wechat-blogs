@@ -1,16 +1,10 @@
 # How Does a Game Character Find Its Way Through a Maze? Understanding Breadth-First Search with One Map
 
-You start in the top-left corner of the map. The goal is on the same row, to your right. If your character always moves closer to the goal, it will take three steps to the right and hit a dead end.
+Imagine adding click-to-move controls to a maze game. To test them, you put the character in the top-left corner and click the exit at the far right of the same row. The character takes three steps to the right and stops at a wall. You can see a passage below. How can the program figure out that heading down from the start will get the character to the exit?
 
-Take a look at the map below. S is the start, E is the goal, ■ is a wall, and · is an open cell. You can move one cell at a time: up, down, left, or right. Each move counts as one step. How many steps do you think it takes to get from S to E?
+Try it first. S marks the start, E marks the goal, and the dark squares are walls. Each step takes you one cell up, down, left, or right. How many steps do you think it takes to reach E?
 
-| Row / Column | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| A | S | · | · | · | ■ | · | E |
-| B | · | ■ | ■ | ■ | ■ | ■ | · |
-| C | · | · | · | ■ | · | · | · |
-| D | · | ■ | · | ■ | · | ■ | · |
-| E | · | · | · | · | · | · | · |
+![Five-by-seven maze with the start at A1, the goal at A7, and a wall at A5 blocking the corridor to the right of the start](img/maze.png)
 
 ## 1. You found a route. Could there be a shorter one?
 
@@ -24,17 +18,15 @@ Try looking at it from another angle. Which cells can you reach in one step from
 
 Label the starting cell, A1, with 0. Both B1 and A2 are one step away, so label them with 1. The program uses a queue to keep track of the cells waiting to be checked. The first cell in line gets checked first, and each newly discovered cell joins the back of the queue.
 
-Suppose B1 enters the queue before A2. Here are the first three steps of the search:
+Suppose B1 enters the queue before A2. The diagram zooms in on the top-left corner of the map. Teal marks the cell being checked. Yellow marks the cells discovered during that step. The queue on the right shows who is waiting after each step, with the next cell at the left.
 
-| Cell just checked | Newly discovered cells | Queue after the check (front on the left) |
-| --- | --- | --- |
-| A1, distance 0 | B1 and A2, both labeled 1 | B1 → A2 |
-| B1, distance 1 | C1, labeled 2 | A2 → C1 |
-| A2, distance 1 | A3, labeled 2 | C1 → A3 |
+![Checking A1, B1, and A2 leaves the following queues in turn: B1 and A2, A2 and C1, then C1 and A3](img/queue.png)
 
-Look at the second row. The program has already discovered C1, so why does it check A2 next? Because A2 was already waiting when C1 joined the queue. This simple rule ensures that the program checks all the cells at distance 1 before it processes any at distance 2.
+Look at the second panel. The program has already discovered C1, so why does it check A2 next? Because A2 was already waiting when C1 joined the queue. This rule ensures that the program checks all the cells at distance 1 before it processes any at distance 2.
 
-Now look at E3 near the bottom of the map. E2 is on its left and D3 is directly above it. Both are exactly 5 steps from the start. When the program checks E2, it sees that E3 is still blank. It immediately labels E3 with 6 and adds it to the queue. By the time the program checks D3, E3 is still waiting, but its number is already on the map. The program can tell that E3 has already joined the queue.
+Now find E3 near the bottom of the map. E2 is on its left and D3 is directly above it. Both are exactly 5 steps from the start. In the left panel below, the program checks E2, sees that E3 is blank, labels it with 6, and adds it to the queue. In the right panel, the program checks D3. E3 is still waiting, but its number is already on the map.
+
+![Checking E2 discovers E3 at distance 6. Checking D3 finds E3 already labeled and queued.](img/mark-on-entry.png)
 
 That is why the program writes the number as soon as a cell joins the queue. If it waited until E3 reached the front, the program would see a blank cell from both E2 and D3 and would add E3 twice.
 
@@ -42,18 +34,14 @@ That is why the program writes the number as soon as a cell joins the queue. If 
 
 When E3 first gets a 6, how do we know we cannot reach it in 5 steps? Suppose a 5-step route really existed. After 4 steps, the character would have to be standing next to E3. When the program checked that neighboring cell, it would discover E3 and label it with 5. But the program finished checking every cell labeled 4 while E3 was still blank. It only discovered E3 when it checked E2. So 6 is the fewest steps needed to reach E3.
 
-Once the search has covered the whole map, the numbers look like this. Find the goal at A7 and try tracing a route backward.
+Let the search cover the whole map and the goal at A7 gets a 14. Start there and keep moving to a neighboring cell whose number is exactly one lower. It takes 14 steps to get back to 0. Reverse that sequence and you have a shortest route from the start to the goal.
 
-| Row / Column | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| A | **0** | 1 | 2 | 3 | ■ | 15 | **14** |
-| B | 1 | ■ | ■ | ■ | ■ | ■ | 13 |
-| C | 2 | 3 | 4 | ■ | 10 | 11 | 12 |
-| D | 3 | ■ | 5 | ■ | 9 | ■ | 11 |
-| E | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+![Two distance maps showing different 14-step routes in teal. The top route follows the outer edge; the bottom route passes through C3 and C5.](img/routes.png)
 
-Start at the 14 in A7. Each time you move, choose a neighboring cell whose number is exactly one lower. It takes 14 steps to get back to 0. Reverse that sequence and you have a shortest route from the start to the goal.
+Trace the teal routes backward. They split at C7, labeled 12. In the top map, take the 11 below you. In the bottom map, take the 11 to your left. Both routes meet again at E5, labeled 8. At E3, labeled 6, you have another choice. You can take the 5 above you or the 5 to your left. Either choice gets you back to the start. With two independent choices at each of the two forks, the maze has four shortest routes in all.
 
-At C7, labeled 12, the route splits. There is an 11 to your left and another 11 below you. Which way should you go? Either works: the two routes meet again at E5, labeled 8. Keep tracing backward until you reach the 6 at E3. Here you get another choice. You can take the 5 above you or the 5 to your left. Both lead back to the start.
+## Putting it together
 
-Think back to the maze at the beginning. You took 14 steps around the outside. Your friend turned partway through and also took 14 steps. You both found a shortest route. With two choices at each of the two forks, this map has **4 shortest routes** in total.
+Think back to that first click. Even if the program checks the passage on the right first, the cell below the start is still in the queue. The search continues when its turn comes. On this map, moving one cell always takes one step. Because BFS explores one layer at a time, the first number it writes on a cell is the fewest steps needed to reach it. That number also tells the program that the cell has already been added to the queue.
+
+Finally, start at the 14 on the goal cell. At each step, move to a neighboring cell whose number is exactly one lower, until you reach 0 at the start. Reverse that route and the character can reach the exit in 14 steps.
