@@ -1,10 +1,12 @@
 # x86 and ARM: An Engineering Ledger from Instruction Encoding to Memory Models
 
-Take eight integers, multiply them in pairs and add up the products. In the assembly below, I count eight instructions on x86-64 and four on AArch64, leaving out the return in both cases.
+Here are the compilation results for two very simple C functions.
 
-Now change the body of the function to `return 0x12345678;`. Counting the return this time, the x86-64 code takes six bytes and the AArch64 code takes twelve.
+The first function takes eight integer inputs, multiplies them in pairs, and adds the products. After compilation, the x86-64 version requires the CPU to execute 8 instructions, while the AArch64 version requires only 4.
 
-A factor of two both times, in opposite directions. We counted instructions the first time and bytes the second. Where did those extra instructions and bytes go?
+The second function takes no inputs and simply returns the fixed number 0x12345678. After compilation, the x86-64 version occupies 6 bytes, while the AArch64 version occupies 12 bytes.
+
+One compares “how many instructions,” and the other compares “how much space,” and the results are exactly opposite. Where do the extra instructions and bytes go?
 
 ## 1. How x86 came to value compatibility
 
@@ -176,10 +178,8 @@ Could we clock it a little faster? That depends in part on how much extra voltag
 
 Arm licenses both processor cores and the architecture itself. A company can use a Cortex core or design its own compatible core, as Apple does. Designers choose how many instructions the front end can decode at once and how far ahead the processor can look for independent work while it waits.
 
-For a server, I’d set a latency limit and measure how many requests per second the machine can sustain within it. Under load, memory bandwidth may well become the bottleneck.
-
 ## Conclusion
 
 Go back to the listing in section five and change `0x12345678` to `0x5678`. The high 16 bits should now be zero, so we can cross out the AArch64 `movk`. The x86-64 instruction `movl $0x5678, %eax` still reserves four bytes for the immediate. Counting the return, that gives us six bytes on x86-64 and eight on AArch64. Changing one constant made the factor of two disappear.
 
-If I were choosing a laptop for development, I’d bring the project that takes me the longest to build. I’d run several clean builds on each machine with the same toolchain version and build options, recording the time in seconds and the energy in watt-hours for the whole laptop. That’s the build I’ll be waiting for every day.
+Neither instruction count nor code size is equivalent to runtime performance. To compare two machines, you should test them on a real project. With the toolchain version and build options fixed, run multiple full builds on each machine and record the elapsed time and whole-system energy consumption. This is much more reliable than making a judgment based on the assembly of a single function.
