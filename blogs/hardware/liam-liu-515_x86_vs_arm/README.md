@@ -1,6 +1,18 @@
 # X86 与 ARM：从指令编码到内存模型的工程账本
 
-先来看两个很简单的 C 语言函数的编译结果。
+先来看两个很简单的 C 语言函数。
+
+```c
+// 函数 1：接收 8 个整数，两两相乘再相加
+int sum_of_products(int a, int b, int c, int d, int e, int f, int g, int h) {
+    return a * b + c * d + e * f + g * h;
+}
+
+// 函数 2：无参数，返回固定常数 0x12345678
+int get_constant(void) {
+    return 0x12345678;
+}
+```
 
 第一个函数接收 8 个整数输入，把它们两两相乘再相加。编译后，x86-64 版要 CPU 执行 8 条命令，AArch64 版只要 4 条命令。
 
@@ -22,7 +34,7 @@
 
 于是 Acorn 决定自己做。Sophie Wilson 设计指令集，Steve Furber 负责硬件。1985 年 4 月，第一颗 ARM1 交付，整颗芯片只有约 2.5 万个晶体管。
 
-ARM 最初是 Acorn RISC Machine 的缩写。1990 年，Acorn、Apple 和 VLSI 合资成立 Advanced RISC Machines，把处理器设计授权给芯片厂商。Apple 的初代 Newton MessagePad 用上了 ARM610。
+ARM 最初是 Acorn RISC Machine 的缩写。1990 年，Acorn、Apple 和 VLSI 合资成立 Advanced RISC Machines，把处理器设计授权给芯片厂商。Apple 的初代 Newton MessagePad 便是用上了 ARM610。
 
 ## 三、复杂指令和精简指令
 
@@ -30,9 +42,11 @@ ARM 最初是 Acorn RISC Machine 的缩写。1990 年，Acorn、Apple 和 VLSI �
 
 Berkeley RISC 和 Stanford MIPS 走的是精简指令集（RISC）这条路。拿今天的 Arm 处理器来说，做同样的乘法，要先把数加载到寄存器里。多写一条指令，乘法指令里却省了寻址的麻烦。
 
-后来，Intel 在 Pentium Pro 里把 x86 指令拆成微操作（µop）再乱序执行。ARM 也在意程序的大小，给 ARM7TDMI 加了一套 16 位的 Thumb 指令。
+后来，Intel 在 Pentium Pro 里把 x86 指令拆成微操作（µop）再乱序执行，来让指令和乱序并行，提升性能。
 
-下面就拿 x86-64 和 Arm 的 64 位执行状态 AArch64 来比。两种架构跑同一段 C 代码，先看参数放在哪儿。
+ARM 为了减小程序的大小，给 ARM7TDMI 加了一套 16 位的 Thumb 指令。
+
+下面就拿 x86-64 和 Arm 的 64 位执行状态 AArch64 来比。两种架构跑同一段 C 代码，让我们先看参数放在哪儿。
 
 ## 四、第七个参数去哪儿了？
 
@@ -182,4 +196,4 @@ Arm 既授权现成的处理器核，也提供架构授权。厂商可以直接�
 
 把第五节的 `0x12345678` 改成 `0x5678` 试试。AArch64 的第一条 `mov` 已经把 `w0` 的高 16 位清零了，第二条 `movk` 可以直接划掉。x86-64 的 `movl $0x5678, %eax` 仍用 4 字节存立即数。算上返回，现在 x86-64 占 6 字节，AArch64 占 8 字节。只改了一个数，原来那一倍就没了。
 
-指令条数和代码大小都不等于运行性能。要比较两台机器，应该在真实的工程上测试。固定了工具链版本和构建选项之后，各做多次全量编译，并记录耗时和整机能耗。这比拿一个函数的汇编做判断可靠得多。
+指令条数和代码大小都无法单独直接用于比较运行性能。要比较两台机器的性能，应该在真实的工程上测试。固定了工具链版本和构建选项之后，各做多次全量编译，并记录耗时和整机能耗。这比拿一个函数的汇编做判断可靠得多。
